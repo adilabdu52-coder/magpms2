@@ -234,14 +234,14 @@ async function loadPrices(){
     if(Array.isArray(r)){r.forEach(p=>prices[p.fuel_type]=Number(p.price_per_liter));
       document.getElementById('priceChips').innerHTML=r.map(p=>
         `<span class="chip">${p.fuel_type}: ${Number(p.price_per_liter).toFixed(2)} ETB/L</span>`).join('');liveTotal();}
-  }catch(e){}
+  }catch(e){loadFailed('loadPrices',e);}
 }
 async function loadCustomers(){
   try{const r=await rpc('list_credit_customers',{});
     const sel=document.getElementById('sCustomer');
     if(Array.isArray(r)&&r.length){sel.innerHTML=r.map(c=>`<option value="${c.id}">${esc(c.name)}${c.plate_no?' · '+esc(c.plate_no):''} (owes ${Number(c.balance).toFixed(0)} ETB)</option>`).join('');}
     else{sel.innerHTML='<option value="">No credit customers — ask admin</option>';}
-  }catch(e){}
+  }catch(e){loadFailed('loadCustomers',e);}
 }
 async function checkShift(){
   try{const r=await rpc('my_open_shift',{p_staff_id:session.id});
@@ -256,7 +256,7 @@ async function checkShift(){
       banner.textContent='⚠ No open shift — open one to record sales';
       document.getElementById('openShiftForm').classList.remove('hidden');
       document.getElementById('closeShiftForm').classList.add('hidden');}
-  }catch(e){}
+  }catch(e){loadFailed('checkShift',e);}
 }
 async function openShift(){
   const m=parseFloat(document.getElementById('openMeter').value);
@@ -300,7 +300,7 @@ async function loadTanks(){
     document.getElementById('dStockBadge').classList.toggle('hidden',UI.lowTankCount(tanks)===0);
     const el=document.getElementById('tankList');el.className='';
     el.innerHTML=tanks.map(t=>UI.tankRow(t)).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadTanks',e);}
 }
 async function loadMyData(){
   try{const sales=await rpc('list_sales',{p_staff_id:session.id,p_limit:100});
@@ -317,7 +317,7 @@ async function loadMyData(){
       const t=new Date(s.created_at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
       return `<tr><td class="mono">${t}</td><td>${s.fuel_type}</td><td class="mono">${s.liters}</td><td class="mono">${Number(s.total_etb).toFixed(2)}</td></tr>`;
     }).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadMyData',e);}
 }
 async function attStatus(){
   try{const r=await rpc('my_attendance_status',{p_staff_id:session.id});
@@ -325,7 +325,7 @@ async function attStatus(){
     if(r.checked_in){b.className='shift-banner shift-open';
       b.textContent='✔ Checked IN since '+new Date(r.since).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
     }else{b.className='shift-banner shift-none';b.textContent='⚠ Not checked in';}
-  }catch(e){}
+  }catch(e){loadFailed('attStatus',e);}
 }
 async function doCheckIn(){const r=await rpc('check_in',{p_staff_id:session.id});msg('attMsg',r.message,r.success?'success':'error');attStatus();}
 async function doCheckOut(){const r=await rpc('check_out',{p_staff_id:session.id});msg('attMsg',r.message,r.success?'success':'error');attStatus();}
@@ -333,7 +333,7 @@ async function loadNozzles(){
   try{const r=await rpc('list_nozzles',{});
     if(Array.isArray(r))document.getElementById('nzSel').innerHTML=r.map(n=>
       `<option value="${n.id}">${n.nozzle_name} · ${n.fuel_type} (${n.pump_name})</option>`).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadNozzles',e);}
 }
 async function nozzleOpen(){
   const nz=parseInt(document.getElementById('nzSel').value);
@@ -359,7 +359,7 @@ async function loadMyReadings(){
       const lit=(x.closing!=null)?(x.closing-x.opening).toFixed(1):'—';
       return `<tr><td>${x.nozzle_name}</td><td>${x.fuel_type}</td><td class="mono">${x.opening}</td>
         <td class="mono">${x.closing??'—'}</td><td class="mono">${lit}</td></tr>`;}).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadMyReadings',e);}
 }
 
 function refreshAll(){

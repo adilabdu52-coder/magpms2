@@ -175,6 +175,16 @@
     return b;
   }
   function netFail() { ensureBanner().classList.add("show"); }
+
+  /* Reports a loader that failed instead of leaving its panel silently blank.
+     Shows the connection banner and logs enough to identify the RPC. */
+  function loadFailed(where, err) {
+    var detail = err && err.name === "RpcError"
+      ? err.fn + " -> HTTP " + err.status + ": " + err.message
+      : err;
+    console.error("[magpms] " + where + " failed:", detail);
+    netFail();
+  }
   function netOk() {
     var b = document.getElementById("netBanner");
     if (b) b.classList.remove("show");
@@ -234,8 +244,9 @@
   window.UI = {
     toast: toast, confirmDlg: confirmDlg, promptNumber: promptNumber,
     tankRow: tankRow, lowTankCount: lowTankCount, stampUpdated: stampUpdated,
-    netFail: netFail, netOk: netOk
+    netFail: netFail, netOk: netOk, loadFailed: loadFailed
   };
+  window.loadFailed = loadFailed;
   window.toggleMenu = toggleMenu;
   window.go = go;
   window.esc = esc;

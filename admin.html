@@ -293,7 +293,7 @@ async function loadDashboard(){
       document.getElementById('dOnDuty').textContent=on;
     }
     UI.stampUpdated('updStamp');
-  }catch(e){}
+  }catch(e){loadFailed('loadDashboard',e);}
 }
 
 /* PRICES */
@@ -302,7 +302,7 @@ async function loadPrices(){
     if(Array.isArray(r))r.forEach(p=>{
       if(p.fuel_type==='Diesel')document.getElementById('prDiesel').value=p.price_per_liter;
       if(p.fuel_type==='Petrol')document.getElementById('prPetrol').value=p.price_per_liter;});
-  }catch(e){}
+  }catch(e){loadFailed('loadPrices',e);}
 }
 async function savePrices(){
   const d=parseFloat(document.getElementById('prDiesel').value);
@@ -356,7 +356,7 @@ async function setRole(staffId,role){
   loadStaff();
 }
 async function loadStaff(){
-  try{const r=await rpc('admin_list_staff',{p_status:null});allStaff=Array.isArray(r)?r:[];renderStaff();}catch(e){}
+  try{const r=await rpc('admin_list_staff',{p_status:null});allStaff=Array.isArray(r)?r:[];renderStaff();}catch(e){loadFailed('loadStaff',e);}
 }
 
 /* TANKS */
@@ -368,7 +368,7 @@ async function loadTanks(){
     el.innerHTML=tanks.map(t=>UI.tankRow(t)).join('');
     document.getElementById('dvTank').innerHTML=tanks.map(t=>
       `<option value="${t.id}">${t.tank_name} (${t.fuel_type})</option>`).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadTanks',e);}
 }
 async function recordDelivery(){
   const tank=parseInt(document.getElementById('dvTank').value);
@@ -418,7 +418,7 @@ async function loadCustomers(){
         <span class="tag ${Number(c.balance)>0?'pending':'approved'}">owes ${Number(c.balance).toFixed(2)} ETB</span></div>
       <div>${Number(c.balance)>0?`<button class="btn btn-blue" onclick="payCredit('${c.id}','${esc(c.name)}')">💵 Payment</button>`:''}</div>
       </div>`).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadCustomers',e);}
 }
 
 /* SALES */
@@ -443,7 +443,7 @@ async function loadSales(){
     const sales=await rpc('list_sales',{p_staff_id:null,p_limit:100});
     allSales=Array.isArray(sales)?sales:[];
     renderSales();
-  }catch(e){}
+  }catch(e){loadFailed('loadSales',e);}
 }
 async function voidSale(id){
   const ok=await UI.confirmDlg('Void Sale','Void this sale? Tank stock and credit balance will be reversed.','Void Sale');
@@ -476,7 +476,7 @@ async function loadExpenses(){
       const t=new Date(e.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
       return `<tr><td class="mono">${t}</td><td>${esc(e.category)}</td><td>${esc(e.description||'')}</td><td class="mono">${Number(e.amount_etb).toFixed(2)}</td></tr>`;
     }).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadExpenses',e);}
 }
 
 /* REPORTS */
@@ -525,7 +525,7 @@ async function loadReports(){
         <td class="mono">${T.pl.toFixed(1)}</td><td class="mono">${T.pe.toFixed(0)}</td>
         <td class="mono">${T.tl.toFixed(1)}</td><td class="mono">${T.te.toFixed(2)}</td></tr>`;
     }else{sb.innerHTML='<tr><td colspan="7" class="empty">No data</td></tr>';}
-  }catch(e){}
+  }catch(e){loadFailed('loadReports',e);}
 }
 
 /* SHIFTS + READINGS + ATTENDANCE */
@@ -541,7 +541,7 @@ async function loadShifts(){
         <td class="mono">${sh.opening_meter??'—'}</td><td class="mono">${sh.closing_meter??'—'}</td>
         <td class="mono">${liters}</td><td><span class="tag ${sh.status}">${sh.status}</span></td></tr>`;
     }).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadShifts',e);}
 }
 async function loadReadings(){
   try{
@@ -551,7 +551,7 @@ async function loadReadings(){
     tb.innerHTML=r.map(x=>`<tr><td>${esc(x.staff_name)}</td><td>${x.nozzle_name}</td><td>${x.fuel_type}</td>
       <td class="mono">${x.opening}</td><td class="mono">${x.closing??'—'}</td>
       <td class="mono">${x.liters!=null?Number(x.liters).toFixed(1):'—'}</td></tr>`).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadReadings',e);}
 }
 async function loadAttendance(){
   try{
@@ -566,7 +566,7 @@ async function loadAttendance(){
       return `<tr><td>${esc(a.staff_name)}</td><td class="mono">${f(ci)}</td>
         <td class="mono">${co?f(co):'—'}</td><td class="mono">${hrs}</td></tr>`;
     }).join('');
-  }catch(e){}
+  }catch(e){loadFailed('loadAttendance',e);}
 }
 
 function refreshAll(){
