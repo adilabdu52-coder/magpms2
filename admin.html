@@ -274,7 +274,7 @@ async function loadDashboard(){
       const recent=live.slice(0,8);
       tx.innerHTML=recent.length?recent.map(s=>{
         const t=new Date(s.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
-        return `<div class="tx"><div class="l"><h4>${s.fuel_type} · ${s.liters} L</h4>
+        return `<div class="tx"><div class="l"><h4>${esc(s.fuel_type)} · ${esc(s.liters)} L</h4>
           <p>${esc(s.staff_name)} · ${t} · ${esc(s.payment_method)}</p></div>
           <div class="amt">+${Number(s.total_etb).toFixed(0)} ETB</div></div>`;
       }).join(''):'<div class="empty">No transactions yet</div>';
@@ -332,13 +332,13 @@ function renderStaff(){
     <div class="row"><div class="info">
       <h3>${esc(s.full_name)}</h3>
       <p>@${esc(s.username)}${s.phone?' · '+esc(s.phone):''} · ${esc(s.role)}</p>
-      <span class="tag ${s.status}">${s.status}</span></div>
+      <span class="tag ${esc(s.status)}">${esc(s.status)}</span></div>
     <div style="display:grid;gap:6px;justify-items:end">
       <div>
-      ${s.status!=='approved'?`<button class="btn btn-ok" onclick="setStatus('${s.id}','approved')">Approve</button> `:''}
-      ${s.status!=='rejected'?`<button class="btn btn-no" onclick="setStatus('${s.id}','rejected')">Reject</button>`:''}
+      ${s.status!=='approved'?`<button class="btn btn-ok" data-act="staff-status" data-id="${esc(s.id)}" data-status="approved">Approve</button> `:''}
+      ${s.status!=='rejected'?`<button class="btn btn-no" data-act="staff-status" data-id="${esc(s.id)}" data-status="rejected">Reject</button>`:''}
       </div>
-      <select style="width:auto;padding:5px 9px;font-size:12px" onchange="setRole('${s.id}',this.value)">
+      <select style="width:auto;padding:5px 9px;font-size:12px" data-act="staff-role" data-id="${esc(s.id)}">
         <option value="operator" ${s.role==='operator'?'selected':''}>operator</option>
         <option value="accountant" ${s.role==='accountant'?'selected':''}>accountant</option>
         <option value="manager" ${s.role==='manager'?'selected':''}>manager</option>
@@ -367,7 +367,7 @@ async function loadTanks(){
     const el=document.getElementById('tankList');el.className='';
     el.innerHTML=tanks.map(t=>UI.tankRow(t)).join('');
     document.getElementById('dvTank').innerHTML=tanks.map(t=>
-      `<option value="${t.id}">${t.tank_name} (${t.fuel_type})</option>`).join('');
+      `<option value="${esc(t.id)}">${esc(t.tank_name)} (${esc(t.fuel_type)})</option>`).join('');
   }catch(e){loadFailed('loadTanks',e);}
 }
 async function recordDelivery(){
@@ -416,7 +416,7 @@ async function loadCustomers(){
         <h3>${esc(c.name)}</h3>
         <p>${c.plate_no?esc(c.plate_no)+' · ':''}${c.phone?esc(c.phone)+' · ':''}limit ${Number(c.credit_limit)>0?Number(c.credit_limit).toLocaleString():'∞'} ETB</p>
         <span class="tag ${Number(c.balance)>0?'pending':'approved'}">owes ${Number(c.balance).toFixed(2)} ETB</span></div>
-      <div>${Number(c.balance)>0?`<button class="btn btn-blue" onclick="payCredit('${c.id}','${esc(c.name)}')">💵 Payment</button>`:''}</div>
+      <div>${Number(c.balance)>0?`<button class="btn btn-blue" data-act="credit-pay" data-id="${esc(c.id)}" data-name="${esc(c.name)}">💵 Payment</button>`:''}</div>
       </div>`).join('');
   }catch(e){loadFailed('loadCustomers',e);}
 }
@@ -433,9 +433,9 @@ function renderSales(){
   tb.innerHTML=rows.map(s=>{
     const t=new Date(s.created_at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     const style=s.voided?' style="opacity:.4;text-decoration:line-through"':'';
-    const act=s.voided?'<span class="tag rejected">void</span>':`<button class="btn btn-no" style="padding:4px 9px;font-size:11px" onclick="voidSale('${s.id}')">Void</button>`;
-    return `<tr${style}><td class="mono">${t}</td><td>${esc(s.staff_name)}</td><td>${s.fuel_type}</td>
-      <td class="mono">${s.liters}</td><td class="mono">${Number(s.total_etb).toFixed(2)}</td><td>${esc(s.payment_method)} ${act}</td></tr>`;
+    const act=s.voided?'<span class="tag rejected">void</span>':`<button class="btn btn-no" style="padding:4px 9px;font-size:11px" data-act="void-sale" data-id="${esc(s.id)}">Void</button>`;
+    return `<tr${style}><td class="mono">${t}</td><td>${esc(s.staff_name)}</td><td>${esc(s.fuel_type)}</td>
+      <td class="mono">${esc(s.liters)}</td><td class="mono">${Number(s.total_etb).toFixed(2)}</td><td>${esc(s.payment_method)} ${act}</td></tr>`;
   }).join('');
 }
 async function loadSales(){
@@ -500,7 +500,7 @@ async function loadReports(){
       const fl=fuel.reduce((a,f)=>a+Number(f.liters),0);
       const fr=fuel.reduce((a,f)=>a+Number(f.revenue_etb),0);
       const fc=fuel.reduce((a,f)=>a+Number(f.sales_count),0);
-      fb.innerHTML=fuel.map(f=>`<tr><td>${f.fuel_type}</td><td class="mono">${f.sales_count}</td>
+      fb.innerHTML=fuel.map(f=>`<tr><td>${esc(f.fuel_type)}</td><td class="mono">${esc(f.sales_count)}</td>
         <td class="mono">${Number(f.liters).toFixed(1)}</td><td class="mono">${Number(f.revenue_etb).toFixed(2)}</td></tr>`).join('')
         +`<tr style="font-weight:700;color:var(--accent)"><td>TOTAL</td><td class="mono">${fc}</td>
         <td class="mono">${fl.toFixed(1)}</td><td class="mono">${fr.toFixed(2)}</td></tr>`;
@@ -548,8 +548,8 @@ async function loadReadings(){
     const r=await rpc('admin_list_readings',{p_limit:100});
     const tb=document.getElementById('nrBody');
     if(!Array.isArray(r)||r.length===0){tb.innerHTML='<tr><td colspan="6" class="empty">No readings yet</td></tr>';return;}
-    tb.innerHTML=r.map(x=>`<tr><td>${esc(x.staff_name)}</td><td>${x.nozzle_name}</td><td>${x.fuel_type}</td>
-      <td class="mono">${x.opening}</td><td class="mono">${x.closing??'—'}</td>
+    tb.innerHTML=r.map(x=>`<tr><td>${esc(x.staff_name)}</td><td>${esc(x.nozzle_name)}</td><td>${esc(x.fuel_type)}</td>
+      <td class="mono">${esc(x.opening)}</td><td class="mono">${esc(x.closing??'—')}</td>
       <td class="mono">${x.liters!=null?Number(x.liters).toFixed(1):'—'}</td></tr>`).join('');
   }catch(e){loadFailed('loadReadings',e);}
 }
@@ -573,12 +573,37 @@ function refreshAll(){
   loadDashboard();loadTanks();loadSales();loadCustomers();
 }
 
+/* Row actions are delegated rather than written as inline onclick handlers.
+   An inline handler concatenates record fields straight into JavaScript
+   source, so a value containing an apostrophe - ordinary in Oromo and
+   Amharic names - terminates the string argument early. HTML-escaping the
+   value does not help there: the parser decodes entities before the JS is
+   compiled. Reading the value from a data-* attribute at click time keeps it
+   as data. */
+function bindRowActions(){
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-act]');
+    if(!el)return;
+    const id=el.getAttribute('data-id');
+    switch(el.getAttribute('data-act')){
+      case 'staff-status': setStatus(id,el.getAttribute('data-status')); break;
+      case 'credit-pay':   payCredit(id,el.getAttribute('data-name'));   break;
+      case 'void-sale':    voidSale(id);                                 break;
+    }
+  });
+  document.addEventListener('change',e=>{
+    const el=e.target.closest('[data-act="staff-role"]');
+    if(el)setRole(el.getAttribute('data-id'),el.value);
+  });
+}
+
 (function init(){
   session=JSON.parse(localStorage.getItem('magpms_admin')||'null');
   if(!session||!session.success){location.href='index.html';return;}
   document.getElementById('whoami').textContent=session.full_name;
   document.getElementById('loading').style.display='none';
   document.getElementById('app').style.display='block';
+  bindRowActions();
   loadDashboard();loadPrices();loadStaff();loadTanks();loadCustomers();
   loadSales();loadExpenses();loadReports();loadShifts();loadReadings();loadAttendance();
   setInterval(loadDashboard,60000);

@@ -233,7 +233,7 @@ async function loadPrices(){
   try{const r=await rpc('get_prices',{});
     if(Array.isArray(r)){r.forEach(p=>prices[p.fuel_type]=Number(p.price_per_liter));
       document.getElementById('priceChips').innerHTML=r.map(p=>
-        `<span class="chip">${p.fuel_type}: ${Number(p.price_per_liter).toFixed(2)} ETB/L</span>`).join('');liveTotal();}
+        `<span class="chip">${esc(p.fuel_type)}: ${Number(p.price_per_liter).toFixed(2)} ETB/L</span>`).join('');liveTotal();}
   }catch(e){loadFailed('loadPrices',e);}
 }
 async function loadCustomers(){
@@ -315,7 +315,7 @@ async function loadMyData(){
     if(live.length===0){tb.innerHTML='<tr><td colspan="4" class="empty">No sales yet</td></tr>';return;}
     tb.innerHTML=live.slice(0,20).map(s=>{
       const t=new Date(s.created_at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-      return `<tr><td class="mono">${t}</td><td>${s.fuel_type}</td><td class="mono">${s.liters}</td><td class="mono">${Number(s.total_etb).toFixed(2)}</td></tr>`;
+      return `<tr><td class="mono">${t}</td><td>${esc(s.fuel_type)}</td><td class="mono">${esc(s.liters)}</td><td class="mono">${Number(s.total_etb).toFixed(2)}</td></tr>`;
     }).join('');
   }catch(e){loadFailed('loadMyData',e);}
 }
@@ -332,7 +332,7 @@ async function doCheckOut(){const r=await rpc('check_out',{p_staff_id:session.id
 async function loadNozzles(){
   try{const r=await rpc('list_nozzles',{});
     if(Array.isArray(r))document.getElementById('nzSel').innerHTML=r.map(n=>
-      `<option value="${n.id}">${n.nozzle_name} · ${n.fuel_type} (${n.pump_name})</option>`).join('');
+      `<option value="${esc(n.id)}">${esc(n.nozzle_name)} · ${esc(n.fuel_type)} (${esc(n.pump_name)})</option>`).join('');
   }catch(e){loadFailed('loadNozzles',e);}
 }
 async function nozzleOpen(){
@@ -357,8 +357,8 @@ async function loadMyReadings(){
     if(!Array.isArray(r)||r.length===0){tb.innerHTML='<tr><td colspan="5" class="empty">No readings this shift</td></tr>';return;}
     tb.innerHTML=r.map(x=>{
       const lit=(x.closing!=null)?(x.closing-x.opening).toFixed(1):'—';
-      return `<tr><td>${x.nozzle_name}</td><td>${x.fuel_type}</td><td class="mono">${x.opening}</td>
-        <td class="mono">${x.closing??'—'}</td><td class="mono">${lit}</td></tr>`;}).join('');
+      return `<tr><td>${esc(x.nozzle_name)}</td><td>${esc(x.fuel_type)}</td><td class="mono">${esc(x.opening)}</td>
+        <td class="mono">${esc(x.closing??'—')}</td><td class="mono">${lit}</td></tr>`;}).join('');
   }catch(e){loadFailed('loadMyReadings',e);}
 }
 

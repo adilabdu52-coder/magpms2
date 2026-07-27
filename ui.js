@@ -49,10 +49,16 @@
   }
 
   /* ---------- helpers shared with page scripts ---------- */
+  /* Escapes for both text nodes and quoted attribute values. The old
+     textContent/innerHTML round-trip covered & < > but left ' and " intact,
+     so any value interpolated into an attribute could close it early. */
   function esc(s) {
-    var d = document.createElement("div");
-    d.textContent = s || "";
-    return d.innerHTML;
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
   function msg(id, text, type) {
     var el = document.getElementById(id);
