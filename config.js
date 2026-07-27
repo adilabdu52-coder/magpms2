@@ -12,5 +12,18 @@ async function rpc(fn, params){
     },
     body:JSON.stringify(params||{})
   });
-  return res.json();
+  // PostgREST signals failure with the HTTP status. Without this check a 400
+  // or 401 resolves like a success and the caller renders an error object as
+  // if it were data.
+  const body = await res.json().catch(() => null);
+  if(!res.ok){
+    const err = new Error(
+      (body && (body.message || body.error || body.hint)) || `HTTP ${res.status}`);
+    err.name = 'RpcError';
+    err.fn = fn;
+    err.status = res.status;
+    err.body = body;
+    throw err;
+  }
+  return body;
 }
