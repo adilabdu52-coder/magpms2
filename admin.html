@@ -72,8 +72,7 @@
   <h1 class="display">Prices</h1><div class="sub">Fuel price management (ETB / liter)</div>
   <div class="card">
     <div class="grid2">
-      <div class="field"><label>Diesel</label><input type="number" id="prDiesel" step="0.01" min="0" inputmode="decimal"/></div>
-      <div class="field"><label>Petrol</label><input type="number" id="prPetrol" step="0.01" min="0" inputmode="decimal"/></div>
+      <div id="priceFields" class="empty" style="grid-column:1/-1">Loading prices...</div>
     </div>
     <button class="btn btn-gold" id="priceBtn" onclick="savePrices()">💾 Update Prices</button>
     <div class="msg" id="priceMsg"></div>
@@ -253,7 +252,7 @@
 <script src="config.js"></script>
 <script src="ui.js"></script>
 <script>
-let session=null, allStaff=[], allSales=[], filter='pending', payFilter='all';
+let session=null, allStaff=[], allSales=[], filter='pending', payFilter='all', fuels=[];
 
 function logout(){localStorage.removeItem('magpms_admin');location.href='index.html';}
 
@@ -297,23 +296,36 @@ async function loadDashboard(){
 }
 
 /* PRICES */
+/* Fuels come from the database, not from this file. Adding or renaming one
+   is a data change - no edit here, and no fuel the till cannot ring up. */
 async function loadPrices(){
-  try{const r=await rpc('get_prices',{});
-    if(Array.isArray(r))r.forEach(p=>{
-      if(p.fuel_type==='Diesel')document.getElementById('prDiesel').value=p.price_per_liter;
-      if(p.fuel_type==='Petrol')document.getElementById('prPetrol').value=p.price_per_liter;});
+  try{
+    const r=await rpc('get_prices',{});
+    const box=document.getElementById('priceFields');
+    if(!Array.isArray(r)||r.length===0){
+      box.className='empty';box.textContent='No fuels configured';fuels=[];return;
+    }
+    fuels=r.map(p=>p.fuel_type);
+    box.className='grid2';box.style.gridColumn='1/-1';
+    box.innerHTML=r.map(p=>
+      `<div class="field"><label>${esc(p.fuel_type)}</label>
+        <input type="number" data-fuel="${esc(p.fuel_type)}" step="0.01" min="0"
+               inputmode="decimal" value="${esc(p.price_per_liter)}"/></div>`).join('');
   }catch(e){loadFailed('loadPrices',e);}
 }
 async function savePrices(){
-  const d=parseFloat(document.getElementById('prDiesel').value);
-  const p=parseFloat(document.getElementById('prPetrol').value);
-  if(!d||!p||d<=0||p<=0){msg('priceMsg','Enter valid prices','error');return;}
+  const inputs=[...document.querySelectorAll('#priceFields input[data-fuel]')];
+  if(inputs.length===0){msg('priceMsg','No fuels to update','error');return;}
+  const edits=inputs.map(i=>({fuel:i.getAttribute('data-fuel'),price:parseFloat(i.value)}));
+  const bad=edits.find(e=>!(e.price>0));
+  if(bad){msg('priceMsg',`Enter a valid price for ${bad.fuel}`,'error');return;}
   const btn=document.getElementById('priceBtn');btn.disabled=true;
   try{
-    const r1=await rpc('admin_set_price',{p_admin_id:session.id,p_fuel_type:'Diesel',p_price:d});
-    const r2=await rpc('admin_set_price',{p_admin_id:session.id,p_fuel_type:'Petrol',p_price:p});
-    const ok=r1.success&&r2.success;
-    msg('priceMsg',ok?'Prices updated':'Error updating',ok?'success':'error');
+    const res=await Promise.all(edits.map(e=>
+      rpc('admin_set_price',{p_admin_id:session.id,p_fuel_type:e.fuel,p_price:e.price})));
+    const failed=edits.filter((e,i)=>!res[i].success).map(e=>e.fuel);
+    const ok=failed.length===0;
+    msg('priceMsg',ok?'Prices updated':`Could not update ${failed.join(', ')}`,ok?'success':'error');
     if(ok)UI.toast('Prices updated ✔','ok');
   }catch(e){msg('priceMsg','Connection error','error');}
   finally{btn.disabled=false;}

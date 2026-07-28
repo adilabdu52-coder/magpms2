@@ -76,7 +76,7 @@
     <h2>💰 Record Fuel Sale</h2>
     <div class="price-chips" id="priceChips"></div>
     <div class="field"><label>Fuel Type</label>
-      <select id="sFuel" onchange="liveTotal()"><option>Diesel</option><option>Petrol</option></select></div>
+      <select id="sFuel" onchange="liveTotal()"></select></div>
 
     <div class="seg">
       <button id="posModeL" class="active" onclick="setPosMode('liters',this)">By Liters</button>
@@ -229,11 +229,20 @@ function togglePayFields(){
   document.getElementById('custField').classList.toggle('hidden',document.getElementById('sPay').value!=='credit');
 }
 
+/* The till offers whatever fuels the database holds. A hard-coded pair meant
+   a staff member could not ring up a fuel the station actually sells. */
 async function loadPrices(){
-  try{const r=await rpc('get_prices',{});
-    if(Array.isArray(r)){r.forEach(p=>prices[p.fuel_type]=Number(p.price_per_liter));
-      document.getElementById('priceChips').innerHTML=r.map(p=>
-        `<span class="chip">${esc(p.fuel_type)}: ${Number(p.price_per_liter).toFixed(2)} ETB/L</span>`).join('');liveTotal();}
+  try{
+    const r=await rpc('get_prices',{});
+    if(!Array.isArray(r))return;
+    r.forEach(p=>prices[p.fuel_type]=Number(p.price_per_liter));
+    const sel=document.getElementById('sFuel');
+    const keep=sel.value;
+    sel.innerHTML=r.map(p=>`<option>${esc(p.fuel_type)}</option>`).join('');
+    if(r.some(p=>p.fuel_type===keep))sel.value=keep;   // survive the 60s refresh
+    document.getElementById('priceChips').innerHTML=r.map(p=>
+      `<span class="chip">${esc(p.fuel_type)}: ${Number(p.price_per_liter).toFixed(2)} ETB/L</span>`).join('');
+    liveTotal();
   }catch(e){loadFailed('loadPrices',e);}
 }
 async function loadCustomers(){
